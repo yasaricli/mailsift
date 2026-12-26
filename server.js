@@ -10,7 +10,7 @@ import { open, seal } from "./lib/crypto.js";
 import { ACTIONS, allowed, DROPS, KINDS } from "./lib/kinds.js";
 import { testLogin } from "./lib/mail.js";
 import { Account, getSettings, Message, Rule, Settings } from "./lib/models.js";
-import { accountList, applyMessages, applyPending, correct, isSyncing, syncAll, undoMessage, wireMessages } from "./lib/sync.js";
+import { accountList, applyMessages, stopAccount, applyPending, correct, isSyncing, syncAll, undoMessage, wireMessages } from "./lib/sync.js";
 
 const dev = process.argv.includes("--dev");
 const app = next({ dev });
@@ -150,6 +150,7 @@ function wire(io) {
 
     on("account:remove", async (id) => {
       if (!mongoose.isValidObjectId(id)) return {};
+      stopAccount(id);
       await Promise.all([Account.deleteOne({ _id: id }), Message.deleteMany({ account: id })]);
       emit("accounts", await accountList());
       await pushStats();
@@ -253,6 +254,8 @@ function wire(io) {
 }
 
 await mongoose.connect(MONGODB_URI);
+// mails a removed account's last run saved after it was gone
+await Message.deleteMany({ account: { $nin: await Account.distinct("_id") } });
 await app.prepare();
 
 const server = createServer(app.getRequestHandler());
