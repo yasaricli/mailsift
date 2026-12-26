@@ -125,7 +125,7 @@ const en = {
     pass: "App password",
     host: "IMAP server",
     since: "Start with",
-    sinceOptions: { 0: "Mail from today on", 7: "The last 7 days", 30: "The last 30 days", 90: "The last 90 days" },
+    sinceOptions: { 0: "Mail from today on", 7: "The last 7 days", 30: "The last 30 days", 90: "The last 90 days", all: "The whole inbox" },
     note: "Practice mode is on: nothing is touched until you say so.",
     cancel: "Cancel",
     submit: "Connect",

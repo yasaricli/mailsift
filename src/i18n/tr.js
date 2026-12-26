@@ -125,7 +125,7 @@ const tr = {
     pass: "Uygulama şifresi",
     host: "IMAP sunucusu",
     since: "Nereden başlasın",
-    sinceOptions: { 0: "Bugünden itibaren", 7: "Son 7 gün", 30: "Son 30 gün", 90: "Son 90 gün" },
+    sinceOptions: { 0: "Bugünden itibaren", 7: "Son 7 gün", 30: "Son 30 gün", 90: "Son 90 gün", all: "Gelen kutusunun tamamı" },
     note: "Deneme modu açık: sen demeden hiçbir şeye dokunulmaz.",
     cancel: "Vazgeç",
     submit: "Bağla",

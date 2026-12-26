@@ -60,14 +60,13 @@ const Accounts = () => {
             )}
           </div>
           {!a.demo && (
-            <select className={Styles.since} value={a.sinceChoice} aria-label={t.settings.goBack} onChange={(e) => ask("account:since", { id: a.id, days: e.target.value === "all" ? "all" : Number(e.target.value) })}>
-              <option value="">{t.settings.goBack}</option>
-              {[7, 30, 90].map((days) => (
+            <select className={Styles.since} value={a.sinceChoice} aria-label={t.account.since} onChange={(e) => ask("account:since", { id: a.id, days: e.target.value })}>
+              {!a.sinceChoice && <option value="">{t.account.since}</option>}
+              {Object.entries(t.account.sinceOptions).map(([days, label]) => (
                 <option key={days} value={days}>
-                  {t.account.sinceOptions[days]}
+                  {label}
                 </option>
               ))}
-              <option value="all">{t.settings.allMail}</option>
             </select>
           )}
           <button type="button" className={Styles.danger} data-armed={armed === a.id} onClick={() => remove(a.id)} onBlur={() => setArmed("")}>

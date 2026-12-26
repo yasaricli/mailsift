@@ -27,6 +27,14 @@ const settingsWire = (s) => ({
   ai: { url: s.ai?.url || "", model: s.ai?.model || "", hasKey: !!s.ai?.key },
 });
 
+// The "read from" choices both pickers offer: today, 7, 30 or 90 days back, or the whole inbox (1990 is before any of it).
+const SINCE_CHOICES = ["0", "7", "30", "90", "all"];
+const sinceFrom = (choice) => {
+  const since = choice === "all" ? new Date("1990-01-01") : new Date(Date.now() - Number(choice) * DAY);
+  since.setHours(0, 0, 0, 0);
+  return since;
+};
+
 const tagList = async () => (await Tag.find().sort({ createdAt: 1 }).lean()).map(({ key, name, color }) => ({ key, name, color }));
 // a kind is a built-in one or a tag that still exists
 const kindExists = async (kind) => KINDS.includes(kind) || (String(kind).startsWith(TAG_PREFIX) && !!(await Tag.exists({ key: kind })));
@@ -133,9 +141,8 @@ function wire(io) {
       if (!/^[a-z0-9.-]+$/.test(server)) return { error: "Enter the IMAP server, for Gmail imap.gmail.com." };
       if (await Account.exists({ email: address })) return { error: "This inbox is already connected." };
       await testLogin({ email: address, host: server }, secret);
-      const since = new Date(Date.now() - Math.min(Math.max(Number(days) || 0, 0), 90) * DAY);
-      since.setHours(0, 0, 0, 0);
-      await Account.create({ email: address, host: server, pass: seal(secret, SECRET_KEY), since });
+      const choice = SINCE_CHOICES.includes(String(days)) ? String(days) : "0";
+      await Account.create({ email: address, host: server, pass: seal(secret, SECRET_KEY), since: sinceFrom(choice), sinceChoice: choice });
       emit("accounts", await accountList());
       sync();
       return {};
@@ -144,11 +151,9 @@ function wire(io) {
     // the mails stay in the mailbox; only what Mailsift knows about them goes
     // Sets where reading starts; the next sync reads from there, mails already seen are skipped.
     on("account:since", async ({ id, days } = {}) => {
-      if (!mongoose.isValidObjectId(id) || !(days === "all" || [7, 30, 90].includes(Number(days)))) return { error: "bad request" };
-      // "all" reaches back before any real mailbox began
-      const since = days === "all" ? new Date("1990-01-01") : new Date(Date.now() - Number(days) * DAY);
-      since.setHours(0, 0, 0, 0);
-      await Account.updateOne({ _id: id }, { since, sinceChoice: String(days), uidValidity: "", lastUid: 0 });
+      const choice = String(days);
+      if (!mongoose.isValidObjectId(id) || !SINCE_CHOICES.includes(choice)) return { error: "bad request" };
+      await Account.updateOne({ _id: id }, { since: sinceFrom(choice), sinceChoice: choice, uidValidity: "", lastUid: 0 });
       emit("accounts", await accountList());
       sync();
       return {};
