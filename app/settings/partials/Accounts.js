@@ -18,6 +18,14 @@ import { timeAgo } from "@/utils/shortcuts";
 // Styles
 import Styles from "../styles.module.scss";
 
+// the whole inbox starts in 1990; other dates show their year only when it isn't this one
+const sinceText = (since, t, lang) => {
+  const date = new Date(since);
+  if (date.getFullYear() < 2000) return t.settings.allMail;
+  const year = date.getFullYear() === new Date().getFullYear() ? undefined : "numeric";
+  return fill(t.settings.sinceLabel, { date: date.toLocaleDateString(lang, { day: "numeric", month: "short", year }) });
+};
+
 // Connected inboxes; disconnecting asks twice.
 const Accounts = () => {
   const { t, lang } = useLang();
@@ -42,7 +50,7 @@ const Accounts = () => {
               {a.email} {a.demo && <em>{t.settings.demo}</em>}
             </strong>
             <span className="num">
-              {a.host} · {a.since && `${fill(t.settings.sinceLabel, { date: new Date(a.since).toLocaleDateString(lang, { day: "numeric", month: "short" }) })} · `}
+              {a.host} · {a.since && `${sinceText(a.since, t, lang)} · `}
               {a.syncedAt ? fill(t.settings.synced, { ago: timeAgo(a.syncedAt, t) }) : t.settings.neverSynced}
             </span>
             {a.error && (

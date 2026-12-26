@@ -17,9 +17,11 @@ const INTERVALS = [5, 15, 30, 60];
 const Behaviour = ({ settings }) => {
   const { t } = useLang();
   const [label, setLabel] = useState(settings.invoiceLabel);
+  const [securityLabel, setSecurityLabel] = useState(settings.securityLabel);
   const save = (fields) => ask("settings:save", fields);
 
   useEffect(() => setLabel(settings.invoiceLabel), [settings.invoiceLabel]);
+  useEffect(() => setSecurityLabel(settings.securityLabel), [settings.securityLabel]);
 
   return (
     <div className={`panel ${Styles.list}`}>
@@ -81,6 +83,14 @@ const Behaviour = ({ settings }) => {
           <p>{t.settings.labelText}</p>
         </div>
         <input className={Styles.input} value={label} maxLength={40} onChange={(e) => setLabel(e.target.value)} onBlur={() => label !== settings.invoiceLabel && save({ invoiceLabel: label })} />
+      </div>
+
+      <div className={Styles.setting}>
+        <div>
+          <strong>{t.settings.securityLabel}</strong>
+          <p>{t.settings.securityLabelText}</p>
+        </div>
+        <input className={Styles.input} value={securityLabel} maxLength={40} onChange={(e) => setSecurityLabel(e.target.value)} onBlur={() => securityLabel !== settings.securityLabel && save({ securityLabel })} />
       </div>
     </div>
   );

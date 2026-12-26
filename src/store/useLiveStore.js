@@ -12,6 +12,7 @@ const useLiveStore = create((set) => ({
   rules: [],
   stats: { trashed: 0, invoices: 0, pending: 0, total: 0 },
   syncing: false,
+  left: 0,
   syncedAt: 0,
   messages: [],
   feedLoaded: false,
@@ -24,7 +25,7 @@ const useLiveStore = create((set) => ({
   setSettings: (settings) => set({ settings }),
   setRules: (rules) => set({ rules }),
   setStats: (stats) => set({ stats }),
-  setSync: ({ running, at }) => set((state) => ({ syncing: running, syncedAt: at || state.syncedAt })),
+  setSync: ({ running, at, left }) => set((state) => ({ syncing: running, left: running ? left || 0 : 0, syncedAt: at || state.syncedAt })),
   setFeed: (messages) => set({ messages, feedLoaded: true }),
   setInvoices: (invoices) => set({ invoices, invoicesLoaded: true }),
 

@@ -18,6 +18,7 @@ import useLiveStore from "@/store/useLiveStore";
 import usePrefsStore from "@/store/usePrefsStore";
 
 // Utils
+import { fill } from "@/i18n";
 import { ask } from "@/utils/socket";
 import { timeAgo } from "@/utils/shortcuts";
 
@@ -47,6 +48,7 @@ const Shell = ({ children }) => {
   const { theme, setTheme, setLang } = usePrefsStore();
   const connected = useLiveStore((state) => state.connected);
   const syncing = useLiveStore((state) => state.syncing);
+  const left = useLiveStore((state) => state.left);
   const accounts = useLiveStore((state) => state.accounts);
   const pending = useLiveStore((state) => state.stats.pending);
   const lastSync = accounts.map((a) => a.syncedAt).filter(Boolean).sort().at(-1);
@@ -69,7 +71,7 @@ const Shell = ({ children }) => {
 
   if (!ready) return null;
 
-  const status = !connected ? t.sync.offline : syncing ? t.sync.running : lastSync ? timeAgo(lastSync, t) : t.sync.never;
+  const status = !connected ? t.sync.offline : syncing ? (left ? fill(t.sync.left, { n: left }) : t.sync.running) : lastSync ? timeAgo(lastSync, t) : t.sync.never;
 
   return (
     <div className="wrap">

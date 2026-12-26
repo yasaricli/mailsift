@@ -57,6 +57,8 @@ const Today = () => {
   const inRange = messages.filter((m) => new Date(m.date).getTime() >= since);
   const shown = kind ? inRange.filter((m) => m.kind === kind) : inRange;
   const pending = inRange.filter((m) => m.status === "pending");
+  // security mails are what must not be missed, so they also sit on top
+  const security = kind ? [] : inRange.filter((m) => m.kind === "security");
   const counts = {
     trash: inRange.filter((m) => DROPS.includes(m.action) && m.status !== "undone").length,
     invoice: inRange.filter((m) => m.kind === "invoice").length,
@@ -101,6 +103,19 @@ const Today = () => {
           <button type="button" className="button" onClick={applyAll} disabled={busy}>
             {busy ? t.today.applying : fill(t.today.applyAll, { n: pending.length })}
           </button>
+        </section>
+      )}
+
+      {security.length > 0 && (
+        <section className={`panel ${Styles.feed} ${Styles.security}`} data-kind="security">
+          <div className={Styles.day}>
+            <h2>
+              {t.kindsPlural.security} <span className="num">{security.length}</span>
+            </h2>
+            {security.map((m) => (
+              <MessageRow key={m.id} message={m} />
+            ))}
+          </div>
         </section>
       )}
 

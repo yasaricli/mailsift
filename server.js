@@ -23,6 +23,7 @@ const settingsWire = (s) => ({
   intervalMin: s.intervalMin,
   actions: s.actions,
   invoiceLabel: s.invoiceLabel,
+  securityLabel: s.securityLabel,
   ai: { url: s.ai?.url || "", model: s.ai?.model || "", hasKey: !!s.ai?.key },
 });
 
@@ -68,6 +69,7 @@ function parseSettings(data, current) {
     }
   }
   if (typeof data.invoiceLabel === "string") out.invoiceLabel = data.invoiceLabel.trim().slice(0, 40);
+  if (typeof data.securityLabel === "string") out.securityLabel = data.securityLabel.trim().slice(0, 40);
   if (data.ai) {
     const url = data.ai.url ? httpUrl(data.ai.url) : "";
     if (data.ai.url && !url) return { error: "The AI address must start with http:// or https://." };
@@ -134,13 +136,13 @@ function wire(io) {
     });
 
     // the mails stay in the mailbox; only what Mailsift knows about them goes
-    // Moves the start date back; the next sync reads the older mail, mails already seen are skipped.
+    // Sets where reading starts; the next sync reads from there, mails already seen are skipped.
     on("account:since", async ({ id, days } = {}) => {
       if (!mongoose.isValidObjectId(id) || !(days === "all" || [7, 30, 90].includes(Number(days)))) return { error: "bad request" };
       // "all" reaches back before any real mailbox began
       const since = days === "all" ? new Date("1990-01-01") : new Date(Date.now() - Number(days) * DAY);
       since.setHours(0, 0, 0, 0);
-      await Account.updateOne({ _id: id, since: { $gt: since } }, { since, uidValidity: "", lastUid: 0 });
+      await Account.updateOne({ _id: id }, { since, uidValidity: "", lastUid: 0 });
       emit("accounts", await accountList());
       sync();
       return {};
