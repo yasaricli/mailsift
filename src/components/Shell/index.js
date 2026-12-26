@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Monitor, Moon, RefreshCw, Sun } from "lucide-react";
+import { CircleAlert, Monitor, Moon, RefreshCw, Sun } from "lucide-react";
 
 // Components
 import Logo from "@/components/Logo";
@@ -50,6 +50,8 @@ const Shell = ({ children }) => {
   const accounts = useLiveStore((state) => state.accounts);
   const pending = useLiveStore((state) => state.stats.pending);
   const lastSync = accounts.map((a) => a.syncedAt).filter(Boolean).sort().at(-1);
+  // a sync that stops on an error must be seen from every page, not only in the settings
+  const failing = accounts.filter((a) => a.error);
   const { Icon: ThemeIcon, next } = THEMES[theme] || THEMES.system;
 
   // preferences live in the browser, so the page waits for them to avoid a flash of the wrong language
@@ -101,6 +103,14 @@ const Shell = ({ children }) => {
           </button>
         </div>
       </header>
+      {failing.map((a) => (
+        <Link key={a.id} href="/settings" className={Styles.alert} role="alert">
+          <CircleAlert size={16} aria-hidden="true" />
+          <span>
+            <strong>{a.email}</strong> {t.sync.failed}: {a.error}
+          </span>
+        </Link>
+      ))}
       <main className={Styles.main}>{children}</main>
     </div>
   );

@@ -1,6 +1,6 @@
 const tr = {
   nav: { today: "Bugün", invoices: "Faturalar", rules: "Kurallar", settings: "Ayarlar" },
-  sync: { now: "Şimdi bak", running: "Bakılıyor…", never: "Henüz bakılmadı", offline: "Bağlantı yok" },
+  sync: { failed: "eşitlenemedi", now: "Şimdi bak", running: "Bakılıyor…", never: "Henüz bakılmadı", offline: "Bağlantı yok" },
   theme: { system: "Sistem teması", light: "Açık", dark: "Koyu" },
   kinds: { ad: "Reklam", newsletter: "Bülten", notification: "Bildirim", invoice: "Fatura", statement: "Ekstre", personal: "Kişisel", other: "Diğer" },
   kindsPlural: { ad: "Reklamlar", newsletter: "Bültenler", notification: "Bildirimler", invoice: "Faturalar", statement: "Ekstreler", personal: "Kişisel", other: "Diğer" },

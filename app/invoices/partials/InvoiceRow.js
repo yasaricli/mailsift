@@ -7,6 +7,7 @@ import Avatar from "@/components/Avatar";
 import useLang from "@/hooks/useLang";
 
 // Utils
+import { hasAmount } from "@/lib/amount";
 import { ask } from "@/utils/socket";
 import { money, shortDate } from "@/utils/shortcuts";
 
@@ -20,7 +21,7 @@ const InvoiceRow = ({ message: m, currency }) => {
   const [amount, setAmount] = useState("");
 
   const start = () => {
-    setAmount(m.invoice?.amount ? String(m.invoice.amount) : "");
+    setAmount(hasAmount(m.invoice) ? String(m.invoice.amount) : "");
     setEditing(true);
   };
 
@@ -46,8 +47,8 @@ const InvoiceRow = ({ message: m, currency }) => {
           </button>
         </form>
       ) : (
-        <button type="button" className={`${Styles.money} num`} data-empty={!m.invoice?.amount} onClick={start}>
-          {m.invoice?.amount ? money(m.invoice.amount, m.invoice.currency, lang) : t.invoices.noAmount}
+        <button type="button" className={`${Styles.money} num`} data-empty={!hasAmount(m.invoice)} onClick={start}>
+          {hasAmount(m.invoice) ? money(m.invoice.amount, m.invoice.currency, lang) : t.invoices.noAmount}
         </button>
       )}
     </div>

@@ -8,6 +8,7 @@ import Avatar from "@/components/Avatar";
 import useLang from "@/hooks/useLang";
 
 // Utils
+import { hasAmount } from "@/lib/amount";
 import { KINDS } from "@/lib/kinds";
 import { ask } from "@/utils/socket";
 import { clock, money } from "@/utils/shortcuts";
@@ -83,7 +84,7 @@ const MessageRow = ({ message: m }) => {
             </div>
           )}
         </div>
-        {m.invoice?.amount > 0 && <span className={`${Styles.amount} num`}>{money(m.invoice.amount, m.invoice.currency, lang)}</span>}
+        {hasAmount(m.invoice) && <span className={`${Styles.amount} num`}>{money(m.invoice.amount, m.invoice.currency, lang)}</span>}
         <span className={Styles.status} title={m.error || ""}>
           {statusText(m, t)}
         </span>

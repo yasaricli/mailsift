@@ -15,6 +15,7 @@ import useLiveStore from "@/store/useLiveStore";
 import usePrefsStore from "@/store/usePrefsStore";
 
 // Utils
+import { hasAmount } from "@/lib/amount";
 import { fill } from "@/i18n";
 import { ask } from "@/utils/socket";
 import { lastMonths, money, monthKey, monthName } from "@/utils/shortcuts";
@@ -27,7 +28,7 @@ const sum = (list) => list.reduce((total, m) => total + (m.invoice?.amount || 0)
 // the currency most invoices are in comes first
 const currenciesOf = (invoices) => {
   const counts = {};
-  invoices.forEach((m) => m.invoice?.amount && (counts[m.invoice.currency || "TRY"] = (counts[m.invoice.currency || "TRY"] || 0) + 1));
+  invoices.forEach((m) => hasAmount(m.invoice) && (counts[m.invoice.currency || "TRY"] = (counts[m.invoice.currency || "TRY"] || 0) + 1));
   return Object.keys(counts).sort((a, b) => counts[b] - counts[a]);
 };
 
@@ -45,7 +46,7 @@ const Invoices = () => {
 
   const currencies = currenciesOf(invoices);
   const currency = currencies.includes(chosen) ? chosen : currencies[0] || "TRY";
-  const priced = invoices.filter((m) => (m.invoice?.currency || "TRY") === currency || !m.invoice?.amount);
+  const priced = invoices.filter((m) => (m.invoice?.currency || "TRY") === currency || !hasAmount(m.invoice));
   const totals = months.map((key) => ({ key, total: sum(priced.filter((m) => monthKey(m.date) === key)) }));
   const used = totals.filter((m) => m.total > 0);
   const average = used.length ? used.reduce((a, m) => a + m.total, 0) / used.length : 0;

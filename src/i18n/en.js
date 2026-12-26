@@ -1,6 +1,6 @@
 const en = {
   nav: { today: "Today", invoices: "Invoices", rules: "Rules", settings: "Settings" },
-  sync: { now: "Check now", running: "Checking…", never: "Not checked yet", offline: "Offline" },
+  sync: { failed: "could not sync", now: "Check now", running: "Checking…", never: "Not checked yet", offline: "Offline" },
   theme: { system: "System theme", light: "Light", dark: "Dark" },
   kinds: { ad: "Ad", newsletter: "Newsletter", notification: "Notification", invoice: "Invoice", statement: "Statement", personal: "Personal", other: "Other" },
   kindsPlural: { ad: "Ads", newsletter: "Newsletters", notification: "Notifications", invoice: "Invoices", statement: "Statements", personal: "Personal", other: "Other" },

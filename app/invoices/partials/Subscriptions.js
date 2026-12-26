@@ -5,6 +5,7 @@ import Avatar from "@/components/Avatar";
 import useLang from "@/hooks/useLang";
 
 // Utils
+import { hasAmount } from "@/lib/amount";
 import { fill } from "@/i18n";
 import { lastMonths, money, monthKey, shortDate } from "@/utils/shortcuts";
 
@@ -17,7 +18,7 @@ const DAY = 86_400_000;
 const findSubscriptions = (invoices) => {
   const recent = new Set(lastMonths(4));
   const byVendor = Map.groupBy(
-    invoices.filter((m) => m.invoice?.amount && recent.has(monthKey(m.date))),
+    invoices.filter((m) => hasAmount(m.invoice) && recent.has(monthKey(m.date))),
     (m) => (m.invoice.vendor || m.from).toLowerCase(),
   );
   return [...byVendor.values()]
