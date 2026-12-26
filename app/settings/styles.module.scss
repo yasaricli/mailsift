@@ -37,6 +37,15 @@
 
 .error { display: inline-flex; align-items: center; gap: 6px; color: var(--k-ad) !important; }
 
+.since {
+  padding: 7px 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink-2);
+  font-size: 12px;
+}
+
 .danger {
   padding: 7px 14px;
   border: 1px solid var(--line-strong);

@@ -32,7 +32,7 @@ const MessageRow = ({ message: m }) => {
   const menu = useRef();
   const hasWork = m.action !== "keep" || !!m.label;
   const canApply = (m.status === "pending" || m.status === "failed") && hasWork;
-  const canUndo = m.status === "done" && hasWork;
+  const canUndo = m.status === "done" && hasWork && m.action !== "delete";
 
   useEffect(() => {
     if (!open) return;

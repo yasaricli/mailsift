@@ -20,7 +20,7 @@ import Styles from "../styles.module.scss";
 
 // Connected inboxes; disconnecting asks twice.
 const Accounts = () => {
-  const { t } = useLang();
+  const { t, lang } = useLang();
   const accounts = useLiveStore((state) => state.accounts);
   const [armed, setArmed] = useState("");
 
@@ -42,7 +42,8 @@ const Accounts = () => {
               {a.email} {a.demo && <em>{t.settings.demo}</em>}
             </strong>
             <span className="num">
-              {a.host} · {a.syncedAt ? fill(t.settings.synced, { ago: timeAgo(a.syncedAt, t) }) : t.settings.neverSynced}
+              {a.host} · {a.since && `${fill(t.settings.sinceLabel, { date: new Date(a.since).toLocaleDateString(lang, { day: "numeric", month: "short" }) })} · `}
+              {a.syncedAt ? fill(t.settings.synced, { ago: timeAgo(a.syncedAt, t) }) : t.settings.neverSynced}
             </span>
             {a.error && (
               <span className={Styles.error}>
@@ -50,6 +51,17 @@ const Accounts = () => {
               </span>
             )}
           </div>
+          {!a.demo && (
+            <select className={Styles.since} value="" aria-label={t.settings.goBack} onChange={(e) => ask("account:since", { id: a.id, days: e.target.value === "all" ? "all" : Number(e.target.value) })}>
+              <option value="">{t.settings.goBack}</option>
+              {[7, 30, 90].map((days) => (
+                <option key={days} value={days}>
+                  {t.account.sinceOptions[days]}
+                </option>
+              ))}
+              <option value="all">{t.settings.allMail}</option>
+            </select>
+          )}
           <button type="button" className={Styles.danger} data-armed={armed === a.id} onClick={() => remove(a.id)} onBlur={() => setArmed("")}>
             {armed === a.id ? t.settings.sure : t.settings.remove}
           </button>

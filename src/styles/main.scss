@@ -18,6 +18,7 @@
   --k-newsletter: #8e6cf0;
   --k-notification: #2f86d6;
   --k-invoice: #0f9f8f;
+  --k-statement: #5b7a99;
   --k-personal: #d98a0b;
   --k-other: #8a9086;
 
@@ -47,6 +48,7 @@
   --k-newsletter: #a58bff;
   --k-notification: #52a5f2;
   --k-invoice: #2dd4bf;
+  --k-statement: #8aa4bf;
   --k-personal: #f0b232;
   --k-other: #7d8577;
   color-scheme: dark;
@@ -61,6 +63,7 @@
 [data-kind="newsletter"] { --tone: var(--k-newsletter); }
 [data-kind="notification"] { --tone: var(--k-notification); }
 [data-kind="invoice"] { --tone: var(--k-invoice); }
+[data-kind="statement"] { --tone: var(--k-statement); }
 [data-kind="personal"] { --tone: var(--k-personal); }
 [data-kind="other"] { --tone: var(--k-other); }
 

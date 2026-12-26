@@ -5,7 +5,7 @@ import useLang from "@/hooks/useLang";
 
 // Utils
 import { fill } from "@/i18n";
-import { ACTIONS, KINDS } from "@/lib/kinds";
+import { ACTIONS, allowed, KINDS } from "@/lib/kinds";
 import { ask } from "@/utils/socket";
 
 // Styles
@@ -63,7 +63,7 @@ const Behaviour = ({ settings }) => {
                     key={action}
                     type="button"
                     aria-pressed={settings.actions[kind] === action}
-                    disabled={kind === "invoice" && action === "trash"}
+                    disabled={!allowed(kind, action)}
                     onClick={() => save({ actions: { [kind]: action } })}
                   >
                     {t.actions[action]}

@@ -7,7 +7,7 @@ import { Server } from "socket.io";
 import { askAi } from "./lib/ai.js";
 import { MONGODB_URI, PORT, SECRET_KEY } from "./lib/config.js";
 import { open, seal } from "./lib/crypto.js";
-import { ACTIONS, KINDS } from "./lib/kinds.js";
+import { ACTIONS, allowed, DROPS, KINDS } from "./lib/kinds.js";
 import { testLogin } from "./lib/mail.js";
 import { Account, getSettings, Message, Rule, Settings } from "./lib/models.js";
 import { accountList, applyMessages, applyPending, correct, isSyncing, syncAll, undoMessage, wireMessages } from "./lib/sync.js";
@@ -38,7 +38,7 @@ const ruleList = async () =>
 
 async function stats() {
   const [trashed, invoices, pending, total] = await Promise.all([
-    Message.countDocuments({ action: "trash", status: "done" }),
+    Message.countDocuments({ action: { $in: DROPS }, status: "done" }),
     Message.countDocuments({ kind: "invoice" }),
     Message.countDocuments({ status: "pending" }),
     Message.countDocuments(),
@@ -64,7 +64,7 @@ function parseSettings(data, current) {
     out.actions = { ...current.actions };
     for (const kind of KINDS) {
       const action = data.actions[kind];
-      if (ACTIONS.includes(action) && !(kind === "invoice" && action === "trash")) out.actions[kind] = action;
+      if (ACTIONS.includes(action) && allowed(kind, action)) out.actions[kind] = action;
     }
   }
   if (typeof data.invoiceLabel === "string") out.invoiceLabel = data.invoiceLabel.trim().slice(0, 40);
@@ -134,6 +134,18 @@ function wire(io) {
     });
 
     // the mails stay in the mailbox; only what Mailsift knows about them goes
+    // Moves the start date back; the next sync reads the older mail, mails already seen are skipped.
+    on("account:since", async ({ id, days } = {}) => {
+      if (!mongoose.isValidObjectId(id) || !(days === "all" || [7, 30, 90].includes(Number(days)))) return { error: "bad request" };
+      // "all" reaches back before any real mailbox began
+      const since = days === "all" ? new Date("1990-01-01") : new Date(Date.now() - Number(days) * DAY);
+      since.setHours(0, 0, 0, 0);
+      await Account.updateOne({ _id: id, since: { $gt: since } }, { since, uidValidity: "", lastUid: 0 });
+      emit("accounts", await accountList());
+      sync();
+      return {};
+    });
+
     on("account:remove", async (id) => {
       if (!mongoose.isValidObjectId(id)) return {};
       await Promise.all([Account.deleteOne({ _id: id }), Message.deleteMany({ account: id })]);

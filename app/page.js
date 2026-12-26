@@ -17,6 +17,7 @@ import usePrefsStore from "@/store/usePrefsStore";
 
 // Utils
 import { fill } from "@/i18n";
+import { DROPS } from "@/lib/kinds";
 import { ask } from "@/utils/socket";
 import { dayLabel, startOfDay } from "@/utils/shortcuts";
 
@@ -57,7 +58,7 @@ const Today = () => {
   const shown = kind ? inRange.filter((m) => m.kind === kind) : inRange;
   const pending = inRange.filter((m) => m.status === "pending");
   const counts = {
-    trash: inRange.filter((m) => m.action === "trash" && m.status !== "undone").length,
+    trash: inRange.filter((m) => DROPS.includes(m.action) && m.status !== "undone").length,
     invoice: inRange.filter((m) => m.kind === "invoice").length,
   };
   counts.kept = inRange.length - counts.trash - counts.invoice;
