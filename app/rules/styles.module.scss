@@ -1,3 +1,6 @@
+// rows fill the panel edge to edge, so their hover follows its round corners
+.list { overflow: hidden; }
+
 .rule {
   display: grid;
   grid-template-columns: 150px minmax(0, 1fr) auto auto 150px auto;

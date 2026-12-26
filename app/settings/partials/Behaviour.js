@@ -18,6 +18,11 @@ const INTERVALS = [5, 15, 30, 60];
 const Behaviour = ({ settings }) => {
   const { t } = useLang();
   const { kinds, plural, tone } = useKinds();
+
+  const toggleRead = (kind) => {
+    const on = settings.readKinds.includes(kind);
+    save({ readKinds: on ? settings.readKinds.filter((k) => k !== kind) : [...settings.readKinds, kind] });
+  };
   const [label, setLabel] = useState(settings.invoiceLabel);
   const [securityLabel, setSecurityLabel] = useState(settings.securityLabel);
   const save = (fields) => ask("settings:save", fields);
@@ -85,6 +90,20 @@ const Behaviour = ({ settings }) => {
           <p>{t.settings.labelText}</p>
         </div>
         <input className={Styles.input} value={label} maxLength={40} onChange={(e) => setLabel(e.target.value)} onBlur={() => label !== settings.invoiceLabel && save({ invoiceLabel: label })} />
+      </div>
+
+      <div className={Styles.setting}>
+        <div>
+          <strong>{t.settings.markRead}</strong>
+          <p>{t.settings.markReadText}</p>
+        </div>
+        <div className={Styles.readKinds}>
+          {kinds.map((kind) => (
+            <button key={kind} type="button" className="kind" {...tone(kind)} aria-pressed={settings.readKinds.includes(kind)} onClick={() => toggleRead(kind)}>
+              {plural(kind)}
+            </button>
+          ))}
+        </div>
       </div>
 
       <div className={Styles.setting}>

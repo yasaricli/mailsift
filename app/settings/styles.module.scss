@@ -147,3 +147,14 @@
 
   @media (max-width: 720px) { grid-template-columns: 1fr; footer { flex-wrap: wrap; p { flex-basis: 100%; } } }
 }
+
+.readKinds {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  max-width: 460px;
+
+  button { cursor: pointer; opacity: 0.45; }
+  button[aria-pressed="true"] { opacity: 1; }
+}

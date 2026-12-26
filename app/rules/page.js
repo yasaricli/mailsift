@@ -46,7 +46,7 @@ const Rules = () => {
         <RuleDialog />
       </header>
 
-      <section className="panel">
+      <section className={`panel ${Styles.list}`}>
         {loaded && !rules.length && <p className="empty">{t.rules.empty}</p>}
         {rules.map((r) => {
           const Icon = ICONS[r.field];

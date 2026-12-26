@@ -102,6 +102,7 @@ const en = {
     perKindLead: "Trashed mail stays 30 days in Gmail and can be undone. Delete skips the trash and cannot be undone. Invoices and security mails are never deleted.",
     label: "Invoice label",
     labelText: "Added to every invoice in Gmail. Leave empty for none.",
+    markRead: "Mark as read", markReadText: "Mails of the picked kinds are marked read in Gmail, so they don't pile up as unread. Undo marks them unread again.",
     securityLabel: "Security label",
     securityLabelText: "Added to every security mail in Gmail. Leave empty for none.",
     ai: "AI",

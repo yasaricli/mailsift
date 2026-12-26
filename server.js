@@ -24,6 +24,7 @@ const settingsWire = (s) => ({
   actions: s.actions,
   invoiceLabel: s.invoiceLabel,
   securityLabel: s.securityLabel,
+  readKinds: s.readKinds,
   ai: { url: s.ai?.url || "", model: s.ai?.model || "", hasKey: !!s.ai?.key },
 });
 
@@ -80,6 +81,7 @@ function parseSettings(data, current, tagKeys = []) {
       if (ACTIONS.includes(action) && allowed(kind, action)) out.actions[kind] = action;
     }
   }
+  if (Array.isArray(data.readKinds)) out.readKinds = [...new Set(data.readKinds.filter((k) => KINDS.includes(k) || tagKeys.includes(k)))];
   if (typeof data.invoiceLabel === "string") out.invoiceLabel = data.invoiceLabel.trim().slice(0, 40);
   if (typeof data.securityLabel === "string") out.securityLabel = data.securityLabel.trim().slice(0, 40);
   if (data.ai) {
@@ -199,8 +201,11 @@ function wire(io) {
       if (!(await kindExists(kind))) return { error: "Pick a kind." };
       await Rule.updateOne({ field, value: clean }, { kind, learned: false }, { upsert: true });
       emit("rules", await ruleList());
-      pushMessages(await applyRule({ field, value: clean, kind }));
-      await pushStats();
+      // sorting the mails already seen can take a while (each one may be moved in Gmail), so the dialog doesn't wait for it
+      applyRule({ field, value: clean, kind })
+        .then(pushMessages)
+        .then(pushStats)
+        .catch((err) => console.error("applying rule failed:", err));
       return {};
     });
 

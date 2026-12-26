@@ -102,6 +102,7 @@ const tr = {
     perKindLead: "Çöpe atılanlar Gmail'de 30 gün durur, geri alınabilir. Sil çöpe uğramaz ve geri alınamaz. Faturalar ve güvenlik mailleri asla silinmez.",
     label: "Fatura etiketi",
     labelText: "Gmail'de her faturaya eklenir. İstemezsen boş bırak.",
+    markRead: "Okundu yap", markReadText: "Seçili türler Gmail'de okundu olarak işaretlenir, okunmamış sayın şişmez. Geri alınca tekrar okunmamış olur.",
     securityLabel: "Güvenlik etiketi",
     securityLabelText: "Gmail'de her güvenlik mailine eklenir. İstemezsen boş bırak.",
     ai: "Yapay zekâ",
