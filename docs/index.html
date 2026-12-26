@@ -17,8 +17,8 @@ body {
   display: grid;
   grid-template: "about shot" 1fr "run shot" auto / minmax(300px, 25vw) minmax(0, 1fr);
   gap: 24px clamp(28px, 4vw, 72px);
-  height: 100dvh;
-  min-height: 600px;
+  /* fills the screen, but grows instead of letting the feature list run into the code below */
+  min-height: max(600px, 100dvh);
   padding: clamp(24px, 3.2vw, 52px);
   background: var(--lime);
   color: var(--ink);
