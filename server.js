@@ -10,7 +10,7 @@ import { open, seal } from "./lib/crypto.js";
 import { ACTIONS, allowed, DROPS, KINDS } from "./lib/kinds.js";
 import { testLogin } from "./lib/mail.js";
 import { Account, getSettings, Message, Rule, Settings } from "./lib/models.js";
-import { accountList, applyMessages, stopAccount, applyPending, correct, isSyncing, syncAll, undoMessage, wireMessages } from "./lib/sync.js";
+import { accountList, applyMessages, stopAccount, applyPending, correct, isSyncing, syncAll, syncLeft, undoMessage, wireMessages } from "./lib/sync.js";
 
 const dev = process.argv.includes("--dev");
 const app = next({ dev });
@@ -105,6 +105,7 @@ function wire(io) {
       rules: await ruleList(),
       stats: await stats(),
       syncing: isSyncing(),
+      left: syncLeft(),
     }));
 
     on("feed", async ({ since } = {}) => {
@@ -142,7 +143,7 @@ function wire(io) {
       // "all" reaches back before any real mailbox began
       const since = days === "all" ? new Date("1990-01-01") : new Date(Date.now() - Number(days) * DAY);
       since.setHours(0, 0, 0, 0);
-      await Account.updateOne({ _id: id }, { since, uidValidity: "", lastUid: 0 });
+      await Account.updateOne({ _id: id }, { since, sinceChoice: String(days), uidValidity: "", lastUid: 0 });
       emit("accounts", await accountList());
       sync();
       return {};

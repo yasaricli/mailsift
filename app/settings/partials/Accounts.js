@@ -60,7 +60,7 @@ const Accounts = () => {
             )}
           </div>
           {!a.demo && (
-            <select className={Styles.since} value="" aria-label={t.settings.goBack} onChange={(e) => ask("account:since", { id: a.id, days: e.target.value === "all" ? "all" : Number(e.target.value) })}>
+            <select className={Styles.since} value={a.sinceChoice} aria-label={t.settings.goBack} onChange={(e) => ask("account:since", { id: a.id, days: e.target.value === "all" ? "all" : Number(e.target.value) })}>
               <option value="">{t.settings.goBack}</option>
               {[7, 30, 90].map((days) => (
                 <option key={days} value={days}>
