@@ -1,0 +1,248 @@
+import { createServer } from "node:http";
+import next from "next";
+import mongoose from "mongoose";
+import { Server } from "socket.io";
+
+// Lib
+import { askAi } from "./lib/ai.js";
+import { MONGODB_URI, PORT, SECRET_KEY } from "./lib/config.js";
+import { open, seal } from "./lib/crypto.js";
+import { ACTIONS, KINDS } from "./lib/kinds.js";
+import { testLogin } from "./lib/mail.js";
+import { Account, getSettings, Message, Rule, Settings } from "./lib/models.js";
+import { accountList, applyMessages, applyPending, correct, isSyncing, syncAll, undoMessage, wireMessages } from "./lib/sync.js";
+
+const dev = process.argv.includes("--dev");
+const app = next({ dev });
+
+const INTERVALS = [5, 15, 30, 60];
+const DAY = 86_400_000;
+
+const settingsWire = (s) => ({
+  practice: s.practice,
+  intervalMin: s.intervalMin,
+  actions: s.actions,
+  invoiceLabel: s.invoiceLabel,
+  ai: { url: s.ai?.url || "", model: s.ai?.model || "", hasKey: !!s.ai?.key },
+});
+
+const ruleList = async () =>
+  (await Rule.find().sort({ createdAt: -1 }).lean()).map((r) => ({
+    id: String(r._id),
+    field: r.field,
+    value: r.value,
+    kind: r.kind,
+    learned: !!r.learned,
+    hits: r.hits,
+  }));
+
+async function stats() {
+  const [trashed, invoices, pending, total] = await Promise.all([
+    Message.countDocuments({ action: "trash", status: "done" }),
+    Message.countDocuments({ kind: "invoice" }),
+    Message.countDocuments({ status: "pending" }),
+    Message.countDocuments(),
+  ]);
+  return { trashed, invoices, pending, total };
+}
+
+const httpUrl = (raw) => {
+  try {
+    const url = new URL(String(raw).trim());
+    return ["http:", "https:"].includes(url.protocol) ? url.href.replace(/\/+$/, "") : "";
+  } catch {
+    return "";
+  }
+};
+
+// Only the fields that pass are changed; the rest stay as they are.
+function parseSettings(data, current) {
+  const out = {};
+  if (typeof data.practice === "boolean") out.practice = data.practice;
+  if (INTERVALS.includes(Number(data.intervalMin))) out.intervalMin = Number(data.intervalMin);
+  if (data.actions && typeof data.actions === "object") {
+    out.actions = { ...current.actions };
+    for (const kind of KINDS) {
+      const action = data.actions[kind];
+      if (ACTIONS.includes(action) && !(kind === "invoice" && action === "trash")) out.actions[kind] = action;
+    }
+  }
+  if (typeof data.invoiceLabel === "string") out.invoiceLabel = data.invoiceLabel.trim().slice(0, 40);
+  if (data.ai) {
+    const url = data.ai.url ? httpUrl(data.ai.url) : "";
+    if (data.ai.url && !url) return { error: "The AI address must start with http:// or https://." };
+    out.ai = { url, model: String(data.ai.model || "").trim().slice(0, 80), key: current.ai?.key };
+    // a blank key keeps the stored one; clearKey takes it away
+    if (data.ai.key) out.ai.key = seal(String(data.ai.key).trim(), SECRET_KEY);
+    if (data.ai.clearKey) out.ai.key = undefined;
+  }
+  return out;
+}
+
+function wire(io) {
+  const emit = (event, data) => io.emit(event, data);
+  const pushMessages = (list) => list.forEach((m) => emit("message", m));
+  const pushStats = async () => emit("stats", await stats());
+  const sync = () => syncAll(emit).then(pushStats).catch((err) => console.error("sync failed:", err));
+
+  io.on("connection", (socket) => {
+    // replies with { error } on bad input instead of throwing into socket.io
+    const on = (event, handler) =>
+      socket.on(event, async (data, ack = () => {}) => {
+        try {
+          ack(await handler(data));
+        } catch (err) {
+          console.error(event, err);
+          ack({ error: err.message });
+        }
+      });
+
+    on("boot", async () => ({
+      accounts: await accountList(),
+      settings: settingsWire(await getSettings()),
+      rules: await ruleList(),
+      stats: await stats(),
+      syncing: isSyncing(),
+    }));
+
+    on("feed", async ({ since } = {}) => {
+      const from = new Date(Number(since) || Date.now() - 7 * DAY);
+      return wireMessages(await Message.find({ date: { $gte: from } }).sort({ date: -1 }).limit(1000).lean());
+    });
+
+    // every invoice of the last 13 months; the page sums them up
+    on("invoices", async () =>
+      wireMessages(await Message.find({ kind: "invoice", date: { $gte: new Date(Date.now() - 400 * DAY) } }).sort({ date: -1 }).lean()),
+    );
+
+    on("account:add", async ({ email, pass, host, days } = {}) => {
+      const address = String(email || "").trim().toLowerCase();
+      // Google shows app passwords in groups of four
+      const secret = String(pass || "").replace(/\s+/g, "");
+      const server = String(host || "").trim().toLowerCase();
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(address)) return { error: "Enter a valid email address." };
+      if (!secret) return { error: "Enter the app password." };
+      if (!/^[a-z0-9.-]+$/.test(server)) return { error: "Enter the IMAP server, for Gmail imap.gmail.com." };
+      if (await Account.exists({ email: address })) return { error: "This inbox is already connected." };
+      await testLogin({ email: address, host: server }, secret);
+      const since = new Date(Date.now() - Math.min(Math.max(Number(days) || 0, 0), 90) * DAY);
+      since.setHours(0, 0, 0, 0);
+      await Account.create({ email: address, host: server, pass: seal(secret, SECRET_KEY), since });
+      emit("accounts", await accountList());
+      sync();
+      return {};
+    });
+
+    // the mails stay in the mailbox; only what Mailsift knows about them goes
+    on("account:remove", async (id) => {
+      if (!mongoose.isValidObjectId(id)) return {};
+      await Promise.all([Account.deleteOne({ _id: id }), Message.deleteMany({ account: id })]);
+      emit("accounts", await accountList());
+      await pushStats();
+      return {};
+    });
+
+    on("settings:save", async (data = {}) => {
+      const current = await getSettings();
+      const fields = parseSettings(data, current);
+      if (fields.error) return fields;
+      const saved = await Settings.findOneAndUpdate({ _id: current._id }, fields, { returnDocument: "after" }).lean();
+      emit("settings", settingsWire(saved));
+      return {};
+    });
+
+    // tries the AI with a made-up newsletter; a blank key uses the stored one
+    on("ai:test", async ({ url, model, key } = {}) => {
+      const current = await getSettings();
+      const base = httpUrl(url);
+      if (!base || !model) return { error: "Fill in the address and the model." };
+      const stored = current.ai?.key && open(current.ai.key, SECRET_KEY);
+      const answer = await askAi({ url: base, model, key: key || stored || "" }, {
+        from: "news@example.com",
+        name: "Example Weekly",
+        subject: "This week: 5 links worth your time",
+        text: "Hand-picked articles from this week. Unsubscribe any time.",
+      });
+      return { kind: answer.kind };
+    });
+
+    on("rule:add", async ({ field, value, kind } = {}) => {
+      const clean = String(value || "").trim().toLowerCase().replace(/^@/, "");
+      if (!["from", "domain", "subject"].includes(field)) return { error: "Pick what the rule looks at." };
+      if (!clean) return { error: "Fill in what to look for." };
+      if (!KINDS.includes(kind)) return { error: "Pick a kind." };
+      await Rule.updateOne({ field, value: clean }, { kind, learned: false }, { upsert: true });
+      emit("rules", await ruleList());
+      return {};
+    });
+
+    on("rule:remove", async (id) => {
+      if (mongoose.isValidObjectId(id)) await Rule.deleteOne({ _id: id });
+      emit("rules", await ruleList());
+      return {};
+    });
+
+    on("message:apply", async (ids) => {
+      const list = (Array.isArray(ids) ? ids : [ids]).filter((id) => mongoose.isValidObjectId(id));
+      pushMessages(await applyMessages(list));
+      await pushStats();
+      return {};
+    });
+
+    on("message:applyAll", async () => {
+      const list = await applyPending();
+      pushMessages(list);
+      await pushStats();
+      return { count: list.length };
+    });
+
+    on("message:undo", async (id) => {
+      if (!mongoose.isValidObjectId(id)) return {};
+      const [msg] = await undoMessage(id);
+      if (msg) emit("message", msg);
+      await pushStats();
+      return msg?.error ? { error: msg.error } : {};
+    });
+
+    on("message:kind", async ({ id, kind, remember } = {}) => {
+      if (!mongoose.isValidObjectId(id) || !KINDS.includes(kind)) return { error: "Pick a kind." };
+      pushMessages(await correct(id, kind, !!remember));
+      emit("rules", await ruleList());
+      await pushStats();
+      return {};
+    });
+
+    on("invoice:edit", async ({ id, amount, currency, vendor } = {}) => {
+      const value = Number(String(amount).replace(",", "."));
+      if (!mongoose.isValidObjectId(id) || !(value >= 0)) return { error: "Enter an amount." };
+      const msg = await Message.findOneAndUpdate(
+        { _id: id, kind: "invoice" },
+        { invoice: { amount: value, currency: ["TRY", "USD", "EUR", "GBP"].includes(currency) ? currency : "TRY", vendor: String(vendor || "").trim().slice(0, 60) } },
+        { returnDocument: "after" },
+      ).lean();
+      if (msg) pushMessages(await wireMessages([msg]));
+      return {};
+    });
+
+    on("sync:now", async () => {
+      sync();
+      return {};
+    });
+  });
+
+  // checks the inboxes again after the interval in the settings
+  const loop = async () => {
+    await sync();
+    setTimeout(loop, (await getSettings()).intervalMin * 60_000);
+  };
+  setTimeout(loop, 3000);
+}
+
+await mongoose.connect(MONGODB_URI);
+await app.prepare();
+
+const server = createServer(app.getRequestHandler());
+const io = new Server(server);
+wire(io);
+
+server.listen(PORT, "0.0.0.0", () => console.log(`mailsift ready on :${PORT}`));

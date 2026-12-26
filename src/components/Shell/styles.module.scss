@@ -1,0 +1,100 @@
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  // full width behind the blur, content still lined up with the page
+  margin: 0 calc(50% - 50vw);
+  padding: 18px calc(50vw - 50%);
+  background: color-mix(in srgb, var(--bg) 82%, transparent);
+  backdrop-filter: blur(14px) saturate(1.3);
+
+  @media (max-width: 640px) { padding-block: 14px; gap: 12px; flex-wrap: wrap; }
+}
+
+.nav {
+  display: flex;
+  gap: 2px;
+  margin-right: auto;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--panel);
+
+  a {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 7px 14px;
+    border-radius: 999px;
+    color: var(--ink-2);
+    font-weight: 500;
+    transition: background 0.15s, color 0.15s;
+
+    &:hover { color: var(--ink); }
+    &[aria-current="page"] { background: var(--ink); color: var(--bg); }
+
+    b {
+      min-width: 18px;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: var(--accent);
+      color: var(--accent-ink);
+      font-size: 11px;
+      text-align: center;
+    }
+  }
+
+  @media (max-width: 640px) {
+    order: 3;
+    width: 100%;
+    margin: 0;
+    a { flex: 1; justify-content: center; padding: 7px 6px; font-size: 13px; }
+  }
+}
+
+.tools {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+
+  @media (max-width: 640px) { margin-left: auto; }
+}
+
+.sync {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--panel);
+  color: var(--ink-2);
+  font-size: 12px;
+
+  &:hover:not(:disabled) { color: var(--ink); border-color: var(--line-strong); }
+  &:disabled { cursor: default; }
+  &[data-state="off"] { color: var(--k-ad); }
+  &[data-state="busy"] svg { color: var(--accent-text); }
+}
+
+.icon {
+  display: grid;
+  place-items: center;
+  min-width: 34px;
+  height: 34px;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--panel);
+  color: var(--ink-2);
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+
+  &:hover { color: var(--ink); border-color: var(--line-strong); }
+}
+
+.main { animation: rise 0.3s ease-out; }

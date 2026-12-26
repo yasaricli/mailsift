@@ -1,0 +1,29 @@
+{
+  "name": "mailsift",
+  "version": "0.1.0",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node --env-file=.env server.js --dev",
+    "build": "next build",
+    "start": "node server.js",
+    "demo": "node --env-file=.env lib/demo.js",
+    "test": "node lib/amount.test.js && node lib/classify.test.js && node lib/crypto.test.js"
+  },
+  "devDependencies": {
+    "sass": "^1.109.0"
+  },
+  "dependencies": {
+    "imapflow": "^2.15.2",
+    "lucide-react": "^1.96.0",
+    "mailparser": "^3.15.14",
+    "mongoose": "^9.13.6",
+    "next": "^16.5.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "socket.io": "^4.8.4",
+    "socket.io-client": "^4.8.4",
+    "zustand": "^5.1.1"
+  }
+}

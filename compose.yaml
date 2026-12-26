@@ -1,0 +1,32 @@
+name: mailsift
+
+services:
+  mongo:
+    image: mongo:8
+    restart: unless-stopped
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  app:
+    image: yasaricli/mailsift
+    # for docker compose up --build
+    build: .
+    restart: unless-stopped
+    # only reachable from this machine: Mailsift has no login
+    ports:
+      - "127.0.0.1:4500:4500"
+    environment:
+      MONGODB_URI: mongodb://mongo:27017/mailsift
+      PORT: 4500
+      SECRET_KEY: ${SECRET_KEY:?put SECRET_KEY in .env next to this file}
+    depends_on:
+      mongo:
+        condition: service_healthy
+
+volumes:
+  mongo-data:
