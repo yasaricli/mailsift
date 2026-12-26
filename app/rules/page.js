@@ -1,11 +1,13 @@
 "use client";
 
-import { AtSign, Globe, Text, Trash2 } from "lucide-react";
+import { useState } from "react";
+import { AtSign, Globe, Text, Trash2, X } from "lucide-react";
 
 // Components
 import RuleDialog from "@/components/RuleDialog";
 
 // Hooks
+import useKinds from "@/hooks/useKinds";
 import useLang from "@/hooks/useLang";
 
 // Store
@@ -21,9 +23,18 @@ import Styles from "./styles.module.scss";
 const ICONS = { from: AtSign, domain: Globe, subject: Text };
 
 const Rules = () => {
+  const [armed, setArmed] = useState("");
   const { t } = useLang();
+  const { tags, name, tone } = useKinds();
   const rules = useLiveStore((state) => state.rules);
   const loaded = useLiveStore((state) => state.loaded);
+
+  // removing a tag also drops its rules, so it asks twice
+  const removeTag = (key) => {
+    if (armed !== key) return setArmed(key);
+    setArmed("");
+    ask("tag:remove", key);
+  };
 
   return (
     <>
@@ -46,8 +57,8 @@ const Rules = () => {
               </span>
               <code>{r.value}</code>
               <span className={Styles.then}>{t.rules.then}</span>
-              <span className="kind" data-kind={r.kind}>
-                {t.kinds[r.kind]}
+              <span className="kind" {...tone(r.kind)}>
+                {name(r.kind)}
               </span>
               <span className={Styles.tags}>
                 {r.learned && <em>{t.rules.learned}</em>}
@@ -60,6 +71,23 @@ const Rules = () => {
           );
         })}
       </section>
+
+      {tags.length > 0 && (
+        <section className={Styles.tagList}>
+          <h2>{t.rules.tags}</h2>
+          <p>{t.rules.tagsLead}</p>
+          <div>
+            {tags.map((tag) => (
+              <span key={tag.key} className="kind" {...tone(tag.key)}>
+                {tag.name}
+                <button type="button" onClick={() => removeTag(tag.key)} aria-label={`${t.rules.removeTag}: ${tag.name}`} title={armed === tag.key ? t.settings.sure : t.rules.removeTag} data-armed={armed === tag.key}>
+                  <X size={12} />
+                </button>
+              </span>
+            ))}
+          </div>
+        </section>
+      )}
     </>
   );
 };

@@ -36,3 +36,38 @@
   em { padding: 2px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-text); font-style: normal; font-size: 11px; font-weight: 600; }
   small { color: var(--muted); font-size: 12px; }
 }
+
+.tagList {
+  margin-top: 32px;
+
+  h2 {
+    margin: 0 0 4px;
+    font-size: 18px;
+  }
+
+  p {
+    margin: 0 0 14px;
+    color: var(--ink-2);
+  }
+
+  div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  button {
+    display: inline-flex;
+    padding: 2px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+
+    &[data-armed="true"] {
+      background: var(--k-ad);
+      color: #fff;
+    }
+  }
+}

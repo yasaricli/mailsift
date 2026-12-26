@@ -63,7 +63,7 @@ const en = {
     emptyMonth: "No invoices this month.",
     save: "Save",
   },
-  rules: {
+  rules: { tags: "Your tags", tagsLead: "Kinds you made. Each one becomes a Gmail label with the same name; pick what happens to it in Settings. Removing one drops its rules and turns its mails into Other.", removeTag: "Remove tag", newTag: "New tag, e.g. Dokploy", addTag: "Add tag",
     title: "Rules",
     lead: "A rule decides before anything else. Mailsift adds one when you correct a mail and tick \"always for this sender\".",
     add: "New rule",

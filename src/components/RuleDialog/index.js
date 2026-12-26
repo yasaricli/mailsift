@@ -4,10 +4,10 @@ import { useId, useRef, useState } from "react";
 import { Plus, X } from "lucide-react";
 
 // Hooks
+import useKinds from "@/hooks/useKinds";
 import useLang from "@/hooks/useLang";
 
 // Utils
-import { KINDS } from "@/lib/kinds";
 import { ask } from "@/utils/socket";
 
 // Styles
@@ -22,10 +22,22 @@ const RuleDialog = () => {
   const { t } = useLang();
   const [form, setForm] = useState(EMPTY);
   const [error, setError] = useState("");
+  const [tagName, setTagName] = useState("");
+  const { kinds, name, tone } = useKinds();
+
+  // a new tag is made on the spot and picked for this rule
+  const addTag = async () => {
+    if (!tagName.trim()) return;
+    const res = await ask("tag:add", { name: tagName });
+    if (res?.error) return setError(res.error);
+    setTagName("");
+    setForm((f) => ({ ...f, kind: res.key }));
+  };
 
   const open = () => {
     setForm(EMPTY);
     setError("");
+    setTagName("");
     dialog.current.showModal();
   };
 
@@ -73,11 +85,24 @@ const RuleDialog = () => {
           <div className={Styles.field}>
             <span>{t.rules.kind}</span>
             <div className={Styles.kinds}>
-              {KINDS.map((kind) => (
-                <button key={kind} type="button" className="kind" data-kind={kind} aria-pressed={form.kind === kind} onClick={() => setForm({ ...form, kind })}>
-                  {t.kinds[kind]}
+              {kinds.map((kind) => (
+                <button key={kind} type="button" className="kind" {...tone(kind)} aria-pressed={form.kind === kind} onClick={() => setForm({ ...form, kind })}>
+                  {name(kind)}
                 </button>
               ))}
+            </div>
+            <div className={Styles.newTag}>
+              <input
+                placeholder={t.rules.newTag}
+                maxLength={30}
+                value={tagName}
+                onChange={(e) => setTagName(e.target.value)}
+                onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), addTag())}
+                aria-label={t.rules.newTag}
+              />
+              <button type="button" className="buttonQuiet" onClick={addTag} disabled={!tagName.trim()}>
+                <Plus size={14} aria-hidden="true" /> {t.rules.addTag}
+              </button>
             </div>
           </div>
 

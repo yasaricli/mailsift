@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
 
 // Hooks
+import useKinds from "@/hooks/useKinds";
 import useLang from "@/hooks/useLang";
 
 // Utils
 import { fill } from "@/i18n";
-import { ACTIONS, allowed, KINDS } from "@/lib/kinds";
+import { ACTIONS, actionFor, allowed } from "@/lib/kinds";
 import { ask } from "@/utils/socket";
 
 // Styles
@@ -16,6 +17,7 @@ const INTERVALS = [5, 15, 30, 60];
 // Practice mode, how often to check and what to do with each kind. Each change saves right away.
 const Behaviour = ({ settings }) => {
   const { t } = useLang();
+  const { kinds, plural, tone } = useKinds();
   const [label, setLabel] = useState(settings.invoiceLabel);
   const [securityLabel, setSecurityLabel] = useState(settings.securityLabel);
   const save = (fields) => ask("settings:save", fields);
@@ -54,17 +56,17 @@ const Behaviour = ({ settings }) => {
           <p>{t.settings.perKindLead}</p>
         </div>
         <div className={Styles.kinds}>
-          {KINDS.map((kind) => (
+          {kinds.map((kind) => (
             <div key={kind}>
-              <span className="kind" data-kind={kind}>
-                {t.kindsPlural[kind]}
+              <span className="kind" {...tone(kind)}>
+                {plural(kind)}
               </span>
               <div className="segmented">
                 {ACTIONS.map((action) => (
                   <button
                     key={action}
                     type="button"
-                    aria-pressed={settings.actions[kind] === action}
+                    aria-pressed={actionFor(kind, settings.actions) === action}
                     disabled={!allowed(kind, action)}
                     onClick={() => save({ actions: { [kind]: action } })}
                   >

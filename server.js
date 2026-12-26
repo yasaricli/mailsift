@@ -7,10 +7,10 @@ import { Server } from "socket.io";
 import { askAi } from "./lib/ai.js";
 import { MONGODB_URI, PORT, SECRET_KEY } from "./lib/config.js";
 import { open, seal } from "./lib/crypto.js";
-import { ACTIONS, allowed, DROPS, KINDS } from "./lib/kinds.js";
+import { ACTIONS, allowed, DROPS, KINDS, TAG_COLORS, TAG_PREFIX } from "./lib/kinds.js";
 import { testLogin } from "./lib/mail.js";
-import { Account, getSettings, Message, Rule, Settings } from "./lib/models.js";
-import { accountList, applyMessages, stopAccount, applyPending, correct, isSyncing, syncAll, syncLeft, undoMessage, wireMessages } from "./lib/sync.js";
+import { Account, getSettings, Message, Rule, Settings, Tag } from "./lib/models.js";
+import { accountList, applyMessages, applyRule, stopAccount, applyPending, correct, isSyncing, syncAll, syncLeft, undoMessage, wireMessages } from "./lib/sync.js";
 
 const dev = process.argv.includes("--dev");
 const app = next({ dev });
@@ -26,6 +26,10 @@ const settingsWire = (s) => ({
   securityLabel: s.securityLabel,
   ai: { url: s.ai?.url || "", model: s.ai?.model || "", hasKey: !!s.ai?.key },
 });
+
+const tagList = async () => (await Tag.find().sort({ createdAt: 1 }).lean()).map(({ key, name, color }) => ({ key, name, color }));
+// a kind is a built-in one or a tag that still exists
+const kindExists = async (kind) => KINDS.includes(kind) || (String(kind).startsWith(TAG_PREFIX) && !!(await Tag.exists({ key: kind })));
 
 const ruleList = async () =>
   (await Rule.find().sort({ createdAt: -1 }).lean()).map((r) => ({
@@ -57,13 +61,13 @@ const httpUrl = (raw) => {
 };
 
 // Only the fields that pass are changed; the rest stay as they are.
-function parseSettings(data, current) {
+function parseSettings(data, current, tagKeys = []) {
   const out = {};
   if (typeof data.practice === "boolean") out.practice = data.practice;
   if (INTERVALS.includes(Number(data.intervalMin))) out.intervalMin = Number(data.intervalMin);
   if (data.actions && typeof data.actions === "object") {
     out.actions = { ...current.actions };
-    for (const kind of KINDS) {
+    for (const kind of [...KINDS, ...tagKeys]) {
       const action = data.actions[kind];
       if (ACTIONS.includes(action) && allowed(kind, action)) out.actions[kind] = action;
     }
@@ -103,6 +107,7 @@ function wire(io) {
       accounts: await accountList(),
       settings: settingsWire(await getSettings()),
       rules: await ruleList(),
+      tags: await tagList(),
       stats: await stats(),
       syncing: isSyncing(),
       left: syncLeft(),
@@ -160,7 +165,7 @@ function wire(io) {
 
     on("settings:save", async (data = {}) => {
       const current = await getSettings();
-      const fields = parseSettings(data, current);
+      const fields = parseSettings(data, current, (await tagList()).map((t) => t.key));
       if (fields.error) return fields;
       const saved = await Settings.findOneAndUpdate({ _id: current._id }, fields, { returnDocument: "after" }).lean();
       emit("settings", settingsWire(saved));
@@ -186,9 +191,40 @@ function wire(io) {
       const clean = String(value || "").trim().toLowerCase().replace(/^@/, "");
       if (!["from", "domain", "subject"].includes(field)) return { error: "Pick what the rule looks at." };
       if (!clean) return { error: "Fill in what to look for." };
-      if (!KINDS.includes(kind)) return { error: "Pick a kind." };
+      if (!(await kindExists(kind))) return { error: "Pick a kind." };
       await Rule.updateOne({ field, value: clean }, { kind, learned: false }, { upsert: true });
       emit("rules", await ruleList());
+      pushMessages(await applyRule({ field, value: clean, kind }));
+      await pushStats();
+      return {};
+    });
+
+    on("tag:add", async ({ name } = {}) => {
+      const clean = String(name || "").trim().slice(0, 30);
+      if (!clean) return { error: "Give the tag a name." };
+      const found = (await tagList()).find((t) => t.name.toLocaleLowerCase("tr") === clean.toLocaleLowerCase("tr"));
+      if (found) return { key: found.key };
+      const slug = clean.toLocaleLowerCase("tr").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "tag";
+      const key = `${TAG_PREFIX}${slug}-${Date.now().toString(36)}`;
+      await Tag.create({ key, name: clean, color: TAG_COLORS[(await Tag.countDocuments()) % TAG_COLORS.length] });
+      emit("tags", await tagList());
+      return { key };
+    });
+
+    // A removed tag takes its rules with it; its mails become "other" and its action setting goes.
+    on("tag:remove", async (key) => {
+      if (!String(key).startsWith(TAG_PREFIX)) return { error: "Not a tag." };
+      const settings = await getSettings();
+      const { [key]: _dropped, ...actions } = settings.actions || {};
+      await Promise.all([
+        Tag.deleteOne({ key }),
+        Rule.deleteMany({ kind: key }),
+        Message.updateMany({ kind: key }, { kind: "other" }),
+        Settings.updateOne({ _id: settings._id }, { actions }),
+      ]);
+      emit("tags", await tagList());
+      emit("rules", await ruleList());
+      emit("settings", settingsWire(await getSettings()));
       return {};
     });
 
@@ -221,7 +257,7 @@ function wire(io) {
     });
 
     on("message:kind", async ({ id, kind, remember } = {}) => {
-      if (!mongoose.isValidObjectId(id) || !KINDS.includes(kind)) return { error: "Pick a kind." };
+      if (!mongoose.isValidObjectId(id) || !(await kindExists(kind))) return { error: "Pick a kind." };
       pushMessages(await correct(id, kind, !!remember));
       emit("rules", await ruleList());
       await pushStats();

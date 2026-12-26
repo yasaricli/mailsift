@@ -63,7 +63,7 @@ const tr = {
     emptyMonth: "Bu ay fatura yok.",
     save: "Kaydet",
   },
-  rules: {
+  rules: { tags: "Etiketlerin", tagsLead: "Kendi oluşturduğun türler. Her biri Gmail'de aynı adla etiketlenir; ne yapılacağını Ayarlar'da seçersin. Silince kuralları da gider, mailleri Diğer olur.", removeTag: "Etiketi sil", newTag: "Yeni etiket, ör. Dokploy", addTag: "Etiket ekle",
     title: "Kurallar",
     lead: "Kural her şeyden önce karar verir. Bir maili düzeltip \"bu göndericide hep böyle\" dersen Mailsift kendisi ekler.",
     add: "Yeni kural",

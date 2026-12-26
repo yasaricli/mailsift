@@ -5,11 +5,11 @@ import { ChevronDown, RotateCcw } from "lucide-react";
 import Avatar from "@/components/Avatar";
 
 // Hooks
+import useKinds from "@/hooks/useKinds";
 import useLang from "@/hooks/useLang";
 
 // Utils
 import { hasAmount } from "@/lib/amount";
-import { KINDS } from "@/lib/kinds";
 import { ask } from "@/utils/socket";
 import { clock, money } from "@/utils/shortcuts";
 
@@ -27,6 +27,7 @@ const statusText = (m, t) => {
 // One mail: who sent it, what it is, and what Mailsift did. The kind opens a menu to correct it.
 const MessageRow = ({ message: m }) => {
   const { t, lang } = useLang();
+  const { kinds, name, tone } = useKinds();
   const [open, setOpen] = useState(false);
   const [remember, setRemember] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -66,16 +67,16 @@ const MessageRow = ({ message: m }) => {
       </div>
       <div className={Styles.meta}>
         <div className={Styles.kindWrap} ref={menu}>
-          <button type="button" className="kind" data-kind={m.kind} onClick={() => setOpen(!open)} aria-expanded={open} title={`${t.by[m.by] || ""}: ${m.reason || ""}`}>
-            {t.kinds[m.kind]}
+          <button type="button" className="kind" {...tone(m.kind)} onClick={() => setOpen(!open)} aria-expanded={open} title={`${t.by[m.by] || ""}: ${m.reason || ""}`}>
+            {name(m.kind)}
             <ChevronDown size={12} aria-hidden="true" />
           </button>
           {open && (
             <div className={Styles.menu} role="menu">
               <p>{t.today.whatIsIt}</p>
-              {KINDS.map((kind) => (
-                <button key={kind} type="button" role="menuitemradio" aria-checked={kind === m.kind} data-kind={kind} onClick={() => pick(kind)}>
-                  <i /> {t.kinds[kind]}
+              {kinds.map((kind) => (
+                <button key={kind} type="button" role="menuitemradio" aria-checked={kind === m.kind} {...tone(kind)} onClick={() => pick(kind)}>
+                  <i /> {name(kind)}
                 </button>
               ))}
               <label>

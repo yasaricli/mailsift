@@ -26,6 +26,7 @@ const bind = () => {
   socket.on("accounts", s.setAccounts);
   socket.on("settings", s.setSettings);
   socket.on("rules", s.setRules);
+  socket.on("tags", s.setTags);
   socket.on("stats", s.setStats);
   socket.on("sync", s.setSync);
   socket.on("message", s.putMessage);

@@ -9,6 +9,7 @@ import Sieve from "./partials/Sieve";
 import Welcome from "./partials/Welcome";
 
 // Hooks
+import useKinds from "@/hooks/useKinds";
 import useLang from "@/hooks/useLang";
 
 // Store
@@ -40,6 +41,7 @@ const byDay = (messages, t, lang) =>
 
 const Today = () => {
   const { t, lang } = useLang();
+  const { plural } = useKinds();
   const { range, setRange, kind, setKind } = usePrefsStore();
   const { loaded, accounts, settings, messages, feedLoaded, setFeed } = useLiveStore();
   const connected = useLiveStore((state) => state.connected);
@@ -121,7 +123,7 @@ const Today = () => {
 
       <section className={`panel ${Styles.feed}`}>
         {!feedLoaded && <p className="empty">{t.today.loading}</p>}
-        {feedLoaded && !shown.length && <p className="empty">{kind ? fill(t.today.emptyKind, { kind: t.kindsPlural[kind].toLowerCase() }) : t.today.empty}</p>}
+        {feedLoaded && !shown.length && <p className="empty">{kind ? fill(t.today.emptyKind, { kind: plural(kind).toLowerCase() }) : t.today.empty}</p>}
         {byDay(shown, t, lang).map((day) => (
           <div key={day.label} className={Styles.day}>
             <h2>
